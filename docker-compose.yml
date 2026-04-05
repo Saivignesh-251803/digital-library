@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: digital_library_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: digital_library
+      MYSQL_USER: dluser
+      MYSQL_PASSWORD: dlpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - digital_library_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Spring Boot Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: digital_library_backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:mysql://mysql:3306/digital_library?useSSL=false&serverTimezone=UTC
+      DATABASE_USERNAME: dluser
+      DATABASE_PASSWORD: dlpassword
+      JWT_SECRET: d1g1t4lL1br4ryS3cr3tK3y2024VeryLongSecretKeyForJWTSigning!
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      CORS_ORIGINS: http://localhost:3000
+      ADMIN_EMAIL: jasmithaattili@gmail.com
+      ADMIN_PASSWORD: jasmitha@24
+    ports:
+      - "8080:8080"
+    networks:
+      - digital_library_net
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: digital_library_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      REACT_APP_API_URL: http://localhost:8080/api
+    ports:
+      - "3000:80"
+    networks:
+      - digital_library_net
+
+volumes:
+  mysql_data:
+
+networks:
+  digital_library_net:
+    driver: bridge

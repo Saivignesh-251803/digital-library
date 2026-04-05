@@ -1,0 +1,23 @@
+# Environment
+.env
+.env.local
+
+# Java / Maven
+backend/target/
+backend/.mvn/
+*.class
+*.jar
+
+# Node / React
+frontend/node_modules/
+frontend/build/
+frontend/.env.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.DS_Store
+
+# Docker volumes
+mysql_data/
